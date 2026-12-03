@@ -6,7 +6,7 @@ tags:
   - ai
   - code-review
   - qa
-draft: true
+draft: false
 ---
 
 In October I wrote that [the bottleneck had moved](/blog/the-bottleneck-moved). Agents write code faster than we can review it and test it. Since then a working group in my company spent a month on that problem, a few engineers from different squads, and this week we presented what came out of it to the rest of engineering.
