@@ -49,7 +49,8 @@ on the ground, and as a manager he does not read PR diffs. So:
 
 ## Anticipation: think ahead, stay narrow
 
-- One post covers one narrow question, 800 to 1,200 words.
+- One post covers one narrow question. No word target: the subject sets the length. Stop when the
+  question is answered, and cut what only repeats an earlier post.
 - "Anticipation" is the stance: what a team at the start should put in place now, given what larger
   teams already went through. It shows in the argument, not in a ritual ending.
 - When the post genuinely leaves a question open, say which one, in a sentence or two. Announce a
