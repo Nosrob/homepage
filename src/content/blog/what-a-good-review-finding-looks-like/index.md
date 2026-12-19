@@ -1,6 +1,6 @@
 ---
 title: What a good review finding looks like
-publishDate: 2026-12-19
+publishDate: 2026-12-03
 description: Before an AI reviewer runs on every PR, write one page that says what deserves a comment in your repo. What goes on that page, who writes it, and how it stays honest.
 tags:
   - ai
@@ -9,9 +9,9 @@ tags:
 draft: false
 ---
 
-The last post ended on a promise. An AI reviewer needs a written statement of what a good finding looks like in your repo, and I said that would be the next post. That was two months ago.
+The last post ended on a promise. An AI reviewer needs a written statement of what a good finding looks like in your repo, and I said that would be the next post. That was six weeks ago.
 
-In between, a working group in my company spent a month on code review and testing with agents. A few engineers from different squads tried AI reviewers on real PRs and compared notes, and we presented the conclusions to the rest of engineering at the start of December. I ran the group and I did not read the diffs, so what follows is what I heard in the room, checked against what I read.
+In between, a working group in my company spent a month on code review and testing with agents. A few engineers from different squads tried AI reviewers on real PRs and compared notes, and we presented the conclusions to the rest of engineering this week. I ran the group and I did not read the diffs, so what follows is what I heard in the room, checked against what I read.
 
 The group ended without choosing a tool. The ones we tried were close enough to swap, and two of them changed their pricing or their review modes during the month. We preferred a decision we can undo to a comparison that never ends. I expect whatever we think of them today to be out of date by spring. One sentence about findings held from the first week to the last, and it is where I would start the page.
 
