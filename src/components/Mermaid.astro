@@ -19,6 +19,45 @@
     max-width: min(100%, 460px) !important;
     min-width: 0 !important;
   }
+  /* Hand-drawn SVG figures in posts: same palette as mermaid, through the --dg-* variables set below. */
+  .diagram {
+    margin: 1.75rem 0;
+    overflow-x: auto;
+  }
+  .diagram svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-inline: auto;
+    font-family: var(--font-satoshi), sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    fill: var(--dg-ink, currentColor);
+  }
+  .diagram .dg-line {
+    fill: none;
+    stroke: var(--dg-line, currentColor);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .diagram .dg-node {
+    fill: var(--dg-fill, none);
+    stroke: var(--dg-stroke, currentColor);
+    stroke-width: 1.5;
+  }
+  .diagram .dg-hl {
+    fill: var(--dg-hl, none);
+    stroke: var(--dg-hlStroke, currentColor);
+  }
+  .diagram .dg-alt {
+    fill: var(--dg-alt, none);
+    stroke: var(--dg-altStroke, currentColor);
+  }
+  .diagram .dg-label {
+    font-size: 13px;
+    font-weight: 400;
+    fill: var(--dg-line, currentColor);
+  }
 </style>
 
 <script>
@@ -227,6 +266,15 @@ classDef alt fill:${c.alt},stroke:${c.altStroke}`
       draw()
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   }
+
+  // Hand-drawn figures (`<figure class="diagram">`) read the palette as CSS variables.
+  const applyVars = () => {
+    const c = PALETTE[currentMode()]
+    for (const key of ['ink', 'line', 'fill', 'stroke', 'alt', 'altStroke', 'hl', 'hlStroke', 'muted', 'page'] as const)
+      document.documentElement.style.setProperty(`--dg-${key}`, c[key])
+  }
+  applyVars()
+  new MutationObserver(applyVars).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
   init()
 </script>

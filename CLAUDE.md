@@ -64,6 +64,12 @@ Art direction, applied automatically, never restyled per diagram:
 - **Charts**: series colors go Frost, Aurora red, yellow, green, in that order. Put the series the
   paragraph is about first or second.
 
+A drawing mermaid cannot do (a curve, a custom shape) is an inline `<figure class="diagram not-prose"><svg …>`
+in the post, on one line. It takes the same palette through classes, never hex colors: `dg-line` (edges),
+`dg-node` (default node), `dg-hl` / `dg-alt` added for emphasis, `dg-label` (13px secondary text). The
+classes and the `--dg-*` variables live in `Mermaid.astro`. Keep `fill="none" stroke="currentColor"`
+attributes on shapes as a fallback where the CSS does not load (RSS readers, Markdown previews).
+
 Pick the type from what the paragraph says, not by default:
 
 | The text describes | Use | Example in the posts |
