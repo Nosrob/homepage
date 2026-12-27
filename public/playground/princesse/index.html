@@ -298,12 +298,6 @@
     font-weight: bold;
   }
 
-  .hint.continue-hint {
-    color: #CC3399;
-    opacity: 1;
-    animation: hint-blink 1s ease-in-out infinite alternate;
-  }
-
   @keyframes hint-blink {
     from { opacity: 0.55; }
     to   { opacity: 1; }
@@ -348,6 +342,90 @@
     50%  { opacity: 1; transform: translate(-50%,-50%) scale(1.25) rotate(-2deg); }
     100% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
   }
+
+  /* ── Explication du calcul ───────────────────────── */
+  .explain {
+    --cell: 28px;
+    position: absolute;
+    top: 68px; left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    min-width: min(420px, 94vw);
+    max-width: 94vw;
+    padding: 12px 18px;
+    text-align: center;
+    color: #5A003A;
+    background: rgba(255, 245, 252, 0.98);
+    border: 3px solid #CC3399;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(90,0,58,0.3);
+    z-index: 30;
+  }
+
+  .explain[hidden] { display: none; }
+  .explain.compact { --cell: 15px; }
+
+  .explain-title { font-size: 2.2em; font-weight: bold; }
+  .explain-title span { color: #C75B00; }
+
+  .ten-frames {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    max-width: 500px;
+    margin: 10px auto 14px;
+  }
+
+  .ten-frame {
+    display: grid;
+    grid-template-columns: repeat(5, var(--cell));
+    grid-auto-rows: var(--cell);
+    gap: 2px;
+    padding: 3px;
+    border: 2px solid #CC3399;
+    border-radius: 7px;
+    background: #fff;
+    transition: opacity 0.3s, box-shadow 0.3s;
+  }
+
+  .ten-frame.empty { opacity: 0.35; }
+  .ten-frame.full  { border-color: #FFA500; box-shadow: 0 0 9px #FFC400; }
+
+  .cell { border-radius: 50%; background: rgba(204,51,153,0.1); }
+  .token { display: block; width: 100%; height: 100%; border-radius: 50%; background: #E0459F; }
+  .token.added { background: #F57C00; animation: token-pop 0.35s ease-out backwards; }
+  .token.gone  { background: transparent; box-shadow: inset 0 0 0 2px #F57C00; transition: background 0.35s, box-shadow 0.35s; }
+
+  @keyframes token-pop {
+    from { transform: scale(0); }
+    60%  { transform: scale(1.3); }
+    to   { transform: scale(1); }
+  }
+
+  /* Bonds : 14 ⌒+6 20 ⌒+3 23 */
+  .hops {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    font-size: 1.7em;
+    font-weight: bold;
+  }
+
+  .hops span { opacity: 0; transition: opacity 0.3s; }
+  .hops span.shown { opacity: 1; }
+
+  .hop {
+    min-width: 2.4em;
+    padding: 0.15em 0.2em 0.5em;
+    font-size: 0.85em;
+    color: #C75B00;
+    border-top: 4px solid #F57C00;
+    border-radius: 50% 50% 0 0;
+  }
+
+  .explain-next { font-size: 1.5em; color: #CC3399; visibility: hidden; }
+  .explain-next.shown { visibility: visible; animation: hint-blink 1s ease-in-out infinite alternate; }
 
   /* ── Timer par réponse ───────────────────────────── */
   .timer-bar {
@@ -611,7 +689,7 @@
   .scores .s-fall { opacity: 0.75; font-size: 0.85em; }
 
   @media (prefers-reduced-motion: reduce) {
-    .new-record, .flower, .destination, .clouds { animation: none; }
+    .new-record, .flower, .destination, .clouds, .token.added { animation: none; }
   }
 
   @media (max-width: 700px) {
@@ -625,6 +703,10 @@
     .start-screen h1, .end-screen h1 { font-size: 1.8em; }
     .timer-bar     { width: 80%; top: 62px; }
     .question-box  { top: 11%; }
+    .explain       { --cell: 22px; padding: 8px 10px; }
+    .explain.compact { --cell: 11px; }
+    .explain-title { font-size: 1.8em; }
+    .hops          { font-size: 1.35em; }
     .dest-option   { width: 84px; }
     .chip label    { min-width: 56px; height: 48px; font-size: 1.1em; padding: 0 12px; }
   }
@@ -679,7 +761,14 @@
       <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" class="answer-input" id="answer" autocomplete="off" aria-label="Ta réponse">
       <button type="button" class="ok-btn" id="okBtn">OK</button>
     </div>
-    <div class="hint" id="hint">Tape la réponse et appuie sur Entrée</div>
+    <div class="hint">Tape la réponse et appuie sur Entrée</div>
+  </div>
+
+  <div class="explain" id="explain" hidden>
+    <div class="explain-title" id="explainTitle"></div>
+    <div class="ten-frames" id="explainFrames"></div>
+    <div class="hops" id="explainHops"></div>
+    <div class="explain-next" id="explainNext" role="img" aria-label="Continuer">▶</div>
   </div>
 
   <div class="feedback" id="feedback" aria-live="polite"></div>
@@ -754,7 +843,12 @@
 
   const START_POS = 8;
   const END_POS   = 87;
-  const HINT_TEXT = 'Tape la réponse et appuie sur Entrée';
+
+  // Explication du calcul (ms)
+  const EXPLAIN_DELAY = 1200; // laisse voir le bravo ou la chute avant d'expliquer
+  const EXPLAIN_INTRO = 900;
+  const EXPLAIN_STEP  = 1500;
+  const EXPLAIN_HOLD  = 1200;
 
   let selectedDest = DESTINATIONS[0];
   let selectedOps = [];
@@ -770,6 +864,7 @@
   let timerStart = 0, timerRafId = null;
   let missionStart = 0, missionTime = 0; // chrono de quête : mesuré en coulisse, affiché seulement à l'arrivée
   let feedbackTimeout = null;
+  let explainStart = 0, explainTimers = [];
 
   const $ = (id) => document.getElementById(id);
   const startScreen   = $('startScreen');
@@ -784,7 +879,7 @@
   const stumbleEl     = $('stumbleEffect');
   const feedbackEl    = $('feedback');
   const dotsContainer = $('dots');
-  const hintEl        = $('hint');
+  const explainEl     = $('explain');
   const timerBar      = $('timerBar');
   const timerFill     = $('timerFill');
   const cloudsEl      = $('clouds');
@@ -959,6 +1054,144 @@
     startTimer();
   }
 
+  // ── Explication du calcul : passage par la dizaine ──
+  // Le nombre ajouté ou retiré est découpé : ses dizaines, puis de quoi arriver
+  // à la dizaine ronde, puis le reste. L'addition part du plus grand nombre.
+  // 47 + 38 → 77 → 80 → 85      85 − 38 → 55 → 50 → 47
+  function splitCalc(q) {
+    const add = q.op === '+';
+    const start = add ? Math.max(q.a, q.b) : q.a;
+    const change = add ? Math.min(q.a, q.b) : q.b;
+    const units = change % 10;
+    const gap = add ? (10 - start % 10) % 10 : start % 10;
+    const parts = [change - units].concat(units > gap ? [gap, units - gap] : [units]).filter(n => n > 0);
+    return { add, start, change, parts };
+  }
+
+  const range = (from, to) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
+
+  // Cases remplies au départ, et cases ajoutées ou retirées dans l'ordre des étapes
+  function planCells({ add, start, change }) {
+    const startTens = start - start % 10;
+    const changeTens = change - change % 10;
+    if (add) {
+      // Les dizaines ajoutées se rangent avant la boîte entamée, qui reste la dernière
+      const units = startTens + changeTens;
+      return {
+        filled: range(0, startTens).concat(range(units, units + start % 10)),
+        moves: range(startTens, units).concat(range(units + start % 10, start + change)),
+      };
+    }
+    return {
+      filled: range(0, start),
+      moves: range(startTens - changeTens, startTens)
+        .concat(range(startTens, start).reverse(), range(0, startTens - changeTens).reverse())
+        .slice(0, change),
+    };
+  }
+
+  function addFrames(parent, count) {
+    const cells = [];
+    for (let f = 0; f < count; f++) {
+      const frame = document.createElement('div');
+      frame.className = 'ten-frame';
+      for (let i = 0; i < 10; i++) {
+        const cell = document.createElement('span');
+        cell.className = 'cell';
+        frame.appendChild(cell);
+        cells.push(cell);
+      }
+      parent.appendChild(frame);
+    }
+    return cells;
+  }
+
+  function putToken(cell, className) {
+    const token = document.createElement('span');
+    token.className = className;
+    cell.appendChild(token);
+    return token;
+  }
+
+  function refreshFrames() {
+    $('explainFrames').querySelectorAll('.ten-frame').forEach(frame => {
+      frame.classList.toggle('empty', !frame.querySelector('.token'));
+      frame.classList.toggle('full', frame.querySelectorAll('.token:not(.gone)').length === 10);
+    });
+  }
+
+  function openExplanation(q, autoContinue) {
+    const calc = splitCalc(q);
+    const { filled, moves } = planCells(calc);
+    const sign = calc.add ? '+' : '−';
+    const frameCount = Math.ceil((filled.length + (calc.add ? moves.length : 0)) / 10);
+
+    explainStart = performance.now();
+    feedbackEl.className = 'feedback';
+    $('explainFrames').innerHTML = '';
+    $('explainHops').innerHTML = '';
+    $('explainNext').classList.remove('shown');
+    explainEl.classList.toggle('compact', frameCount > 3);
+    // En orange : le nombre qu'on ajoute ou qu'on retire
+    const colored = (n, isChange) => isChange ? '<span>' + n + '</span>' : n;
+    const changeIsA = calc.add && q.a < q.b;
+    $('explainTitle').innerHTML = colored(q.a, changeIsA) + ' ' + sign + ' ' + colored(q.b, !changeIsA) + ' = ' + answerOf(q);
+    explainEl.hidden = false;
+    questionBox.style.opacity = '0'; // pas display:none : le champ garde le focus et le clavier du téléphone reste ouvert
+
+    const cells = addFrames($('explainFrames'), frameCount);
+    filled.forEach(i => putToken(cells[i], 'token'));
+    refreshFrames();
+
+    const addHop = (text, className) => {
+      const el = document.createElement('span');
+      el.textContent = text;
+      el.className = className;
+      $('explainHops').appendChild(el);
+      return el;
+    };
+    addHop(calc.start, 'stop shown');
+
+    let total = calc.start;
+    let done = 0;
+    calc.parts.forEach((n, step) => {
+      const stepCells = moves.slice(done, done + n).map(i => cells[i]);
+      done += n;
+      total += calc.add ? n : -n;
+      const hop = addHop(sign + n, 'hop');
+      const stop = addHop(total, 'stop');
+      explainTimers.push(setTimeout(() => {
+        const stagger = n < 10 ? 70 : 0; // les dizaines bougent d'un bloc
+        stepCells.forEach((cell, i) => {
+          if (calc.add) {
+            putToken(cell, 'token added').style.animationDelay = i * stagger + 'ms';
+          } else {
+            const token = cell.firstChild;
+            token.style.transitionDelay = i * stagger + 'ms';
+            token.classList.add('gone');
+          }
+        });
+        refreshFrames();
+        hop.classList.add('shown');
+        stop.classList.add('shown');
+      }, EXPLAIN_INTRO + step * EXPLAIN_STEP));
+    });
+
+    if (autoContinue) {
+      waitingForContinue = true;
+      explainTimers.push(setTimeout(continueGame, EXPLAIN_INTRO + calc.parts.length * EXPLAIN_STEP + EXPLAIN_HOLD));
+    }
+  }
+
+  function closeExplanation() {
+    if (explainEl.hidden) return;
+    explainTimers.forEach(clearTimeout);
+    explainTimers = [];
+    explainEl.hidden = true;
+    questionBox.style.opacity = '';
+    missionStart += performance.now() - explainStart; // l'explication ne compte pas dans le temps de quête
+  }
+
   // ── Déroulé ──
   function updatePosition() {
     princessEl.style.left = (START_POS + (END_POS - START_POS) * (distance / maxDistance)) + '%';
@@ -1006,8 +1239,6 @@
     stopTimer();
     waitingForContinue   = false;
     feedbackEl.className = 'feedback';
-    hintEl.className     = 'hint';
-    hintEl.textContent   = HINT_TEXT;
     endScreen.classList.remove('show');
     startScreen.classList.add('show');
     updateBestLine();
@@ -1052,7 +1283,7 @@
       cloudsEl.classList.remove('fast');
     }, 700);
 
-    setTimeout(distance >= maxDistance ? endGame : newQuestion, distance >= maxDistance ? 1500 : 1200);
+    setTimeout(() => openExplanation(current, true), EXPLAIN_DELAY);
   }
 
   function fall() {
@@ -1064,6 +1295,7 @@
     princessEl.classList.add('stumble');
     stumbleEl.classList.add('boom');
     cloudsEl.classList.add('stopped');
+    setTimeout(() => openExplanation(current, false), EXPLAIN_DELAY);
 
     setTimeout(() => {
       distance = 0;
@@ -1081,18 +1313,17 @@
         princessEl.style.transition = '';
         princessEl.style.opacity    = '1';
         waitingForContinue = true;
-        hintEl.className   = 'hint continue-hint';
-        hintEl.textContent = 'Touche l’écran ou appuie sur une touche pour continuer…';
+        $('explainNext').classList.add('shown');
       }, 300);
     }, 2200);
   }
 
-  function continueAfterCrash() {
+  function continueGame() {
     waitingForContinue   = false;
+    closeExplanation();
     feedbackEl.className = 'feedback';
-    hintEl.className     = 'hint';
-    hintEl.textContent   = HINT_TEXT;
-    newQuestion();
+    if (distance >= maxDistance) endGame();
+    else newQuestion();
   }
 
   function endGame() {
@@ -1134,7 +1365,7 @@
     if (waitingForContinue) {
       // La touche sert à repartir : elle ne doit pas s'écrire dans la nouvelle réponse
       e.preventDefault();
-      continueAfterCrash();
+      if (!e.repeat) continueGame();
       return;
     }
     if (startScreen.classList.contains('show')) {
@@ -1149,7 +1380,7 @@
   $('game').addEventListener('pointerdown', (e) => {
     if (waitingForContinue) {
       e.preventDefault();
-      continueAfterCrash();
+      continueGame();
     }
   });
 
